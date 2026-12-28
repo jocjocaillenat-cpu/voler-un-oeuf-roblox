@@ -1,15 +1,68 @@
 {
   "$schema": "https://design-tokens.github.io/community-group/format/",
   "meta": {
-    "game": "Voler un Oeuf - Sword Combat Edition",
-    "style": "Vibrant Cartoon Low-Poly Stylized (Steal an Egg inspired)",
-    "figmaImportReady": true
+    "game": "Voler un Oeuf - Planet9 v2 (Sword Combat Edition)",
+    "style": "Planet9 Fierce Stylized Low-Poly Arcade Cartoon (HUD, 3D Shops, Index 72, Bet-A-Pet PvP)",
+    "figmaImportReady": true,
+    "screens": ["HUD", "Index72", "MutationShop3D", "SwordArmory3D", "HaloAltar3D", "PvPBetArena"]
   },
   "color": {
-    "surface": { "panelBg": "#161B2E", "panelCard": "#1F2742", "panelCardHover": "#2A3559", "panelHeader": "#101526", "slotLocked": "#0F1322", "strokeDark": "#090D18", "strokeLight": "#3E4E7E" },
-    "text": { "primary": "#FFFFFF", "secondary": "#C5D2F2", "muted": "#7C8DB8", "gold": "#FFD54A" },
-    "accent": { "primary": "#38B6FF", "success": "#2EE57D", "warning": "#FFB830", "danger": "#FF4757", "purple": "#A855F7", "cyan": "#00E5FF" },
-    "rarity": { "Commun": "#95A5A6", "Inhabituel": "#2ECC71", "Rare": "#3498DB", "Epique": "#9B59B6", "Legendaire": "#F39C12", "Mythique": "#FF3864", "Celeste": "#00F5D4", "Secret": "#FF00AA" },
-    "mutation": { "Normal": "#E2E8F0", "Gold": "#FFD700", "Diamond": "#48DBFB", "Emerald": "#00FF88", "Void": "#7B2CBF", "Rainbow": "#FF6B9D", "Glitched": "#FF0055", "UltraSecret": "#FFF176" }
+    "surface": {
+      "panelBg": "#161B2E",
+      "panelCard": "#1F2742",
+      "panelCardHover": "#2A3559",
+      "panelHeader": "#101526",
+      "slotLocked": "#0F1322",
+      "strokeDark": "#090D18",
+      "strokeLight": "#4A5E96"
+    },
+    "text": {
+      "primary": "#FFFFFF",
+      "secondary": "#C5D2F2",
+      "muted": "#7C8DB8",
+      "gold": "#FFD54A",
+      "crit": "#FF5252"
+    },
+    "accent": {
+      "primary": "#38B6FF",
+      "success": "#2EE57D",
+      "warning": "#FFB830",
+      "danger": "#FF4757",
+      "purple": "#A855F7",
+      "cyan": "#00E5FF",
+      "magenta": "#FF1E9C",
+      "orangeAwning": "#FF7A1A"
+    },
+    "rarity": {
+      "Commun": "#95A5A6",
+      "Inhabituel": "#2ECC71",
+      "Rare": "#3498DB",
+      "Epique": "#9B59B6",
+      "Legendaire": "#F39C12",
+      "Mythique": "#FF3864",
+      "Celeste": "#00F5D4",
+      "Secret": "#FF00AA"
+    },
+    "mutation": {
+      "Normal": "#E2E8F0",
+      "Gold": "#FFD700",
+      "Diamond": "#48DBFB",
+      "Emerald": "#00FF88",
+      "Void": "#9434EE",
+      "Rainbow": "#FF6B9D",
+      "Glitched": "#FF0055",
+      "UltraSecret": "#FFF176"
+    }
+  },
+  "typography": {
+    "heading": "FredokaOne",
+    "body": "GothamBold",
+    "numeric": "FredokaOne"
+  },
+  "radius": {
+    "panel": 18,
+    "card": 14,
+    "button": 12,
+    "pill": 999
   }
 }
