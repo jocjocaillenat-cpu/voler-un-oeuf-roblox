@@ -1,4 +1,3 @@
--- ServerScriptService/MainServer.server.luau (complete bootstrap & ActionRequest router)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -38,10 +37,12 @@ local world = workspace:FindFirstChild("GameWorld")
 local hub = world and world:FindFirstChild("SafeHub")
 local arena = world and world:FindFirstChild("PvPArena")
 if hub then
-	local swB = hub:FindFirstChild("SwordShopBooth")
-	if swB and swB:FindFirstChild("OpenSwordShop") then swB.OpenSwordShop.Triggered:Connect(function(p) OpenUI:FireClient(p, "Shop") end) end
-	local mutB = hub:FindFirstChild("MutationShopBooth")
-	if mutB and mutB:FindFirstChild("OpenMutationShop") then mutB.OpenMutationShop.Triggered:Connect(function(p) OpenUI:FireClient(p, "Mutations") end) end
+	local swBooth = hub:FindFirstChild("SwordArmory3D") and hub.SwordArmory3D:FindFirstChild("SwordShopBooth")
+	if swBooth and swBooth:FindFirstChild("OpenSwordShop") then swBooth.OpenSwordShop.Triggered:Connect(function(p) OpenUI:FireClient(p, "Shop") end) end
+	local mutBooth = hub:FindFirstChild("MutationShop3D") and hub.MutationShop3D:FindFirstChild("MutationShopBooth")
+	if mutBooth and mutBooth:FindFirstChild("OpenMutationShop") then mutBooth.OpenMutationShop.Triggered:Connect(function(p) OpenUI:FireClient(p, "Mutations") end) end
+	local hlBooth = hub:FindFirstChild("HaloAltar3D") and hub.HaloAltar3D:FindFirstChild("HaloShopBooth")
+	if hlBooth and hlBooth:FindFirstChild("OpenHaloShop") then hlBooth.OpenHaloShop.Triggered:Connect(function(p) OpenUI:FireClient(p, "Halos") end) end
 end
 if arena then
 	local w = arena:FindFirstChild("WagerTerminal")
@@ -55,7 +56,10 @@ ActionRequest.OnServerInvoke = function(player, action, payload)
 	elseif action == "UpgradeSword" then return ShopAndHaloSystem.BuySwordUpgrade(player, tostring(payload))
 	elseif action == "BuyOrEquipHalo" then return ShopAndHaloSystem.BuyOrEquipHalo(player, tonumber(payload) or 0)
 	elseif action == "BuyMutationPotion" then return ShopAndHaloSystem.BuyMutationPotion(player, tostring(payload))
-	elseif action == "ApplyMutation" and type(payload) == "table" then return EggBaseSystem.ApplyMutationToSlot(player, tonumber(payload.slotIndex) or 0, tostring(payload.mutationId))
+	elseif action == "SetPendingMutation" then return ShopAndHaloSystem.SetPendingMutation(player, tostring(payload))
+	elseif action == "ApplyMutation" and type(payload) == "table" then return EggBaseSystem.ApplyMutationToSlot(player, tonumber(payload.slotIndex) or 0, tostring(payload.mutationId), false)
+	elseif action == "DirectEnchantSlot" and type(payload) == "table" then return EggBaseSystem.ApplyMutationToSlot(player, tonumber(payload.slotIndex) or 0, tostring(payload.mutationId), true)
+	elseif action == "DirectEnchantInventory" and type(payload) == "table" then return EggBaseSystem.DirectEnchantInventory(player, tostring(payload.uid), tostring(payload.mutationId))
 	elseif action == "ClearBaseSlot" then return EggBaseSystem.ClearBaseSlot(player, tonumber(payload) or 0)
 	elseif action == "EquipPetToBase" then return EggBaseSystem.EquipPetToBaseSlot(player, tostring(payload))
 	elseif action == "ClaimRarityReward" then return DataManager.ClaimRarityReward(player, tostring(payload))
@@ -64,11 +68,11 @@ ActionRequest.OnServerInvoke = function(player, action, payload)
 		if PvPArenaSystem.IsInDuel(player) then return false, "Impossible pendant un duel PvP !" end
 		local base = EggBaseSystem.GetPlayerBase(player)
 		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if base and base.PrimaryPart and hrp then hrp.CFrame = base.PrimaryPart.CFrame * CFrame.new(0, 5, 13); return true, "Téléporté à ta Base !" end
+		if base and base.PrimaryPart and hrp then hrp.CFrame = base.PrimaryPart.CFrame * CFrame.new(0, 5, 11); return true, "Téléporté à ta Base !" end
 		return false, "Base introuvable"
 	elseif action == "TeleportToPvP" then
 		local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if hrp then hrp.CFrame = CFrame.new(0, 4, 150); return true, "Téléporté à l'Arène PvP !" end
+		if hrp then hrp.CFrame = CFrame.new(0, 4, 82); return true, "Téléporté à l'Arène PvP !" end
 		return false, "Personnage introuvable"
 	elseif action == "PvPChallenge" then return PvPArenaSystem.ChallengePlayer(player, tonumber(payload) or 0)
 	elseif action == "PvPSelectBet" then return PvPArenaSystem.SelectBet(player, tostring(payload))
@@ -97,4 +101,4 @@ end
 Players.PlayerAdded:Connect(setupPlayer)
 for _, p in ipairs(Players:GetPlayers()) do task.spawn(setupPlayer, p) end
 Players.PlayerRemoving:Connect(function(player) DataManager.SavePlayer(player); EggBaseSystem.ReleaseBase(player); DataManager.Profiles[player.UserId] = nil end)
-print("[VolerUnOeuf] MainServer initialized! 72 Pets / 72 Eggs ready.")
+print("[VolerUnOeuf Planet9 v2] MainServer initialized! Mixed-rarity zones + 3D Shops + Crit Combat ready.")

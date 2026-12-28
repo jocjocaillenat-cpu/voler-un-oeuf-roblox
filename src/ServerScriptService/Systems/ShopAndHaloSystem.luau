@@ -1,4 +1,3 @@
--- ServerScriptService/Systems/ShopAndHaloSystem.luau
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SwordsConfig = require(ReplicatedStorage.Config.SwordsConfig)
 local HalosConfig = require(ReplicatedStorage.Config.HalosConfig)
@@ -17,7 +16,7 @@ local function rollShopStock()
 		if mutId ~= "Normal" then
 			local m = MutationsConfig.List[mutId]
 			if math.random() <= (offerChances[mutId] or 0.5) then
-				table.insert(newStock, { id = mutId, label = m.label, multiplier = m.multiplier, cost = m.shopCost, remaining = math.random(1, math.max(1, m.maxShopStock)) })
+				table.insert(newStock, { id = mutId, label = m.label, multiplier = m.multiplier, cost = m.shopCost, enchantCost = m.enchantCost, remaining = math.random(1, math.max(1, m.maxShopStock)) })
 			end
 		end
 	end
@@ -33,10 +32,11 @@ function ShopAndHaloSystem.BroadcastMutationShop()
 	local snap = ShopAndHaloSystem.GetMutationShopSnapshot()
 	if Remotes and Remotes:FindFirstChild("MutationShopSync") then Remotes.MutationShopSync:FireAllClients(snap) end
 	local world = workspace:FindFirstChild("GameWorld")
-	local booth = world and world:FindFirstChild("SafeHub") and world.SafeHub:FindFirstChild("MutationShopBooth")
-	local sign = booth and booth:FindFirstChild("MutationTimerSign")
+	local mShop = world and world:FindFirstChild("SafeHub") and world.SafeHub:FindFirstChild("MutationShop3D")
+	local watch = mShop and mShop:FindFirstChild("SkyStopwatchCore")
+	local sign = watch and watch:FindFirstChild("MutationTimerSign")
 	if sign and sign:FindFirstChild("Frame") and sign.Frame:FindFirstChild("SubTitle") then
-		sign.Frame.SubTitle.Text = "Rotation : " .. FormatUtil.Timer(snap.remainingSeconds)
+		sign.Frame.SubTitle.Text = FormatUtil.Timer(snap.remainingSeconds)
 	end
 end
 
@@ -52,7 +52,8 @@ function ShopAndHaloSystem.EquipSword(player: Player)
 			end
 		end
 	end
-	local tool = ModelBuilder.BuildSwordTool(profile.swordTier)
+	local upgPower = (profile.swordUpgrades.damage or 0) + (profile.swordUpgrades.speed or 0) + (profile.swordUpgrades.crit or 0)
+	local tool = ModelBuilder.BuildSwordTool(profile.swordTier, upgPower)
 	tool.Parent = bp
 	if char then
 		local hum = char:FindFirstChildOfClass("Humanoid")
@@ -82,11 +83,11 @@ function ShopAndHaloSystem.BuyNextSwordTier(player: Player): (boolean, string)
 	if not profile then return false, "Profil introuvable" end
 	local nextTier = profile.swordTier + 1
 	local sw = SwordsConfig.Tiers[nextTier]
-	if not sw then return false, "Tu possèdes déjà l'épée maximale !" end
+	if not sw then return false, "Tu possèdes déjà l'épée ultime (7/7) !" end
 	if profile.coins < sw.cost then return false, "Il te manque " .. FormatUtil.Number(sw.cost - profile.coins) .. " pièces !" end
 	profile.coins -= sw.cost; profile.swordTier = nextTier
 	ShopAndHaloSystem.EquipSword(player); DataManager.SyncClient(player)
-	return true, "Nouvelle épée équipée : " .. sw.name .. " !"
+	return true, "Nouvelle épée forgée : " .. sw.name .. " !"
 end
 
 function ShopAndHaloSystem.BuySwordUpgrade(player: Player, statKey: string): (boolean, string)
@@ -98,8 +99,9 @@ function ShopAndHaloSystem.BuySwordUpgrade(player: Player, statKey: string): (bo
 	local cost = math.floor(upg.baseCost * (upg.growth ^ curLvl))
 	if profile.coins < cost then return false, "Pièces insuffisantes (" .. FormatUtil.Number(cost) .. " requis)" end
 	profile.coins -= cost; profile.swordUpgrades[statKey] = curLvl + 1
+	ShopAndHaloSystem.EquipSword(player)
 	DataManager.SyncClient(player)
-	return true, upg.label .. " amélioré au Niv. " .. tostring(curLvl + 1) .. " !"
+	return true, upg.label .. " → Niv. " .. tostring(curLvl + 1) .. " !"
 end
 
 function ShopAndHaloSystem.BuyOrEquipHalo(player: Player, tier: number): (boolean, string)
@@ -128,7 +130,20 @@ function ShopAndHaloSystem.BuyMutationPotion(player: Player, mutationId: string)
 	profile.coins -= entry.cost; entry.remaining -= 1
 	profile.mutationPotions[mutationId] = (profile.mutationPotions[mutationId] or 0) + 1
 	DataManager.SyncClient(player); ShopAndHaloSystem.BroadcastMutationShop()
-	return true, "Potion " .. entry.label .. " achetée ! Applique-la sur ta base."
+	return true, "Potion " .. entry.label .. " achetée ! Active-la pour le prochain œuf ou applique-la en base."
+end
+
+function ShopAndHaloSystem.SetPendingMutation(player: Player, mutationId: string): (boolean, string)
+	local profile = DataManager.GetProfile(player)
+	if not profile then return false, "Profil introuvable" end
+	if mutationId == "" then
+		profile.pendingMutation = ""; DataManager.SyncClient(player); return true, "Potion forcée désactivée."
+	end
+	local mut = MutationsConfig.List[mutationId]
+	if not mut or (profile.mutationPotions[mutationId] or 0) <= 0 then return false, "Tu ne possèdes pas cette potion !" end
+	profile.pendingMutation = mutationId
+	DataManager.SyncClient(player)
+	return true, "Prochain œuf sécurisé garanti en " .. mut.label .. " (x" .. mut.multiplier .. ") !"
 end
 
 function ShopAndHaloSystem.Init(deps)
@@ -142,8 +157,8 @@ function ShopAndHaloSystem.Init(deps)
 				if Remotes and Remotes:FindFirstChild("GlobalAnnouncement") then
 					Remotes.GlobalAnnouncement:FireAllClients({
 						title = "🔄 SHOP DE MUTATIONS RENOUVELÉ !",
-						body = "Un nouveau stock de mutations rares est disponible au Hub (5:00) !",
-						color = Color3.fromRGB(255, 107, 157),
+						body = "Nouveau stock de potions & enchantements au Hub (5:00) !",
+						color = Color3.fromRGB(82, 244, 255),
 					})
 				end
 			end
@@ -151,5 +166,4 @@ function ShopAndHaloSystem.Init(deps)
 		end
 	end)
 end
-
 return ShopAndHaloSystem

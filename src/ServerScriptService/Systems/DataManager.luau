@@ -1,4 +1,3 @@
--- ServerScriptService/Systems/DataManager.luau
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -10,7 +9,7 @@ local MutationsConfig = require(ReplicatedStorage.Config.MutationsConfig)
 
 local DataManager = {}
 DataManager.Profiles = {}
-local STORE_NAME = "VolerUnOeuf_PlayerData_v1"
+local STORE_NAME = "VolerUnOeuf_Planet9_v2"
 local storeOk, playerStore = pcall(function() return DataStoreService:GetDataStore(STORE_NAME) end)
 local BASE_SLOT_COUNT = 8
 
@@ -18,9 +17,9 @@ local function createDefaultProfile()
 	local slots = {}
 	for i = 1, BASE_SLOT_COUNT do slots[i] = { slotIndex = i, state = "empty" } end
 	return {
-		coins = 150, swordTier = 1, swordUpgrades = { damage = 0, speed = 0, range = 0 },
+		coins = 150, swordTier = 1, swordUpgrades = { damage = 0, speed = 0, range = 0, crit = 0 },
 		haloTier = 0, equippedHalo = 0, discovered = {}, claimedRarities = {}, claimedMilestones = {},
-		inventory = {}, baseSlots = slots, mutationPotions = {}, pvpWins = 0, pvpLosses = 0,
+		inventory = {}, baseSlots = slots, mutationPotions = {}, pendingMutation = "", pvpWins = 0, pvpLosses = 0,
 	}
 end
 
@@ -29,6 +28,7 @@ local function reconcile(data)
 	if type(data) ~= "table" then return def end
 	for k, v in pairs(def) do if data[k] == nil then data[k] = v end end
 	if type(data.swordUpgrades) ~= "table" then data.swordUpgrades = def.swordUpgrades end
+	if data.swordUpgrades.crit == nil then data.swordUpgrades.crit = 0 end
 	if type(data.baseSlots) ~= "table" or #data.baseSlots < BASE_SLOT_COUNT then
 		data.baseSlots = data.baseSlots or {}
 		for i = 1, BASE_SLOT_COUNT do if not data.baseSlots[i] then data.baseSlots[i] = { slotIndex = i, state = "empty" } end end
@@ -47,7 +47,8 @@ function DataManager.GetTotalIncomePerSec(profile): number
 		if slot.state == "pet" and slot.petId then
 			local pet = PetsConfig.Pets[slot.petId]
 			local mut = MutationsConfig.List[slot.mutation or "Normal"]
-			if pet and mut then total += math.floor(pet.incomePerSec * mut.multiplier) end
+			local zm = slot.zoneRewardMult or 1
+			if pet and mut then total += math.floor(pet.incomePerSec * zm * mut.multiplier) end
 		end
 	end
 	return total
@@ -79,7 +80,8 @@ function DataManager.SyncClient(player: Player)
 			haloTier = profile.haloTier, equippedHalo = profile.equippedHalo,
 			discovered = profile.discovered, claimedRarities = profile.claimedRarities,
 			claimedMilestones = profile.claimedMilestones, inventory = profile.inventory,
-			baseSlots = profile.baseSlots, mutationPotions = profile.mutationPotions, pvpWins = profile.pvpWins,
+			baseSlots = profile.baseSlots, mutationPotions = profile.mutationPotions,
+			pendingMutation = profile.pendingMutation or "", pvpWins = profile.pvpWins,
 		})
 	end
 end
@@ -113,10 +115,10 @@ function DataManager.UnlockPetInIndex(player: Player, petId: string): boolean
 	return false
 end
 
-function DataManager.AddPetToInventory(player: Player, petId: string, mutationId: string)
+function DataManager.AddPetToInventory(player: Player, petId: string, mutationId: string, zoneRewardMult: number?)
 	local profile = DataManager.GetProfile(player)
 	if not profile then return nil end
-	local item = { uid = DataManager.GenerateUID(), petId = petId, mutation = mutationId or "Normal", locked = false }
+	local item = { uid = DataManager.GenerateUID(), petId = petId, mutation = mutationId or "Normal", zoneRewardMult = zoneRewardMult or 1, locked = false }
 	table.insert(profile.inventory, item)
 	DataManager.UnlockPetInIndex(player, petId)
 	return item
